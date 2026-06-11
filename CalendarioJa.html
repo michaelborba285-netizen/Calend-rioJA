@@ -1,0 +1,2973 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calendário - Grupo Jovem JA</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- Bibliotecas para processamento de Excel -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.4/moment.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+            padding: 10px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 5px;
+
+        }
+
+        header {
+            background: linear-gradient(135deg, #2c3e50, #3498db);
+            color: white;
+            padding: 20px 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            position: relative;
+        }
+
+        .header-actions {
+            margin-top: 15px;
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        header h1 {
+            font-size: 1.8rem;
+            margin-bottom: 10px;
+            word-wrap: break-word;
+        }
+
+        header p {
+            font-size: 1rem;
+            opacity: 0.9;
+            margin-bottom: 10px;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+        }
+
+        @media (min-width: 768px) {
+            .main-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        @media (min-width: 1200px) {
+            .main-grid {
+                grid-template-columns: 1fr 1fr 1fr;
+            }
+        }
+
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+            height: fit-content;
+        }
+
+        .section-title {
+            color: #2c3e50;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+            font-size: 1.3rem;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #2c3e50;
+            font-size: 0.9rem;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 0.95rem;
+            transition: border-color 0.3s;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #3498db;
+        }
+
+        .btn {
+            display: inline-block;
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            margin-top: 5px;
+            text-align: center;
+            width: 100%;
+        }
+
+        .btn:hover {
+            background: #2980b9;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn-secondary {
+            background: #2c3e50;
+        }
+
+        .btn-secondary:hover {
+            background: #1a252f;
+        }
+
+        .btn-success {
+            background: #27ae60;
+        }
+
+        .btn-success:hover {
+            background: #219653;
+        }
+
+        .btn-danger {
+            background: #e74c3c;
+        }
+
+        .btn-danger:hover {
+            background: #c0392b;
+        }
+
+        .btn-warning {
+            background: #f39c12;
+        }
+
+        .btn-warning:hover {
+            background: #d68910;
+        }
+
+        .btn-info {
+            background: #17a2b8;
+        }
+
+        .btn-info:hover {
+            background: #138496;
+        }
+
+        .btn-purple {
+            background: #9b59b6;
+        }
+
+        .btn-purple:hover {
+            background: #8e44ad;
+        }
+
+        .btn-small {
+            padding: 6px 12px;
+            font-size: 0.8rem;
+            border-radius: 4px;
+            width: auto;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 10px;
+        }
+
+        .btn-group .btn {
+            flex: 1;
+            min-width: 120px;
+        }
+
+        .upload-section {
+            margin-top: 20px;
+            padding-top: 15px;
+            border-top: 1px dashed #ddd;
+        }
+
+        .upload-area {
+            border: 2px dashed #3498db;
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+            margin: 10px 0;
+            background-color: #f8fafc;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .upload-area:hover {
+            background-color: #e8f4fc;
+        }
+
+        .upload-area i {
+            font-size: 2rem;
+            color: #3498db;
+            margin-bottom: 10px;
+        }
+
+        .events-list {
+            max-height: 300px;
+            overflow-y: auto;
+            margin-top: 15px;
+            padding-right: 5px;
+        }
+
+        .event-card {
+            background: #f8f9fa;
+            border-left: 4px solid #3498db;
+            border-radius: 6px;
+            padding: 12px;
+            margin-bottom: 10px;
+            transition: transform 0.2s;
+            position: relative;
+        }
+
+        .event-card:hover {
+            transform: translateX(3px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        .event-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 5px;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+
+        .event-date {
+            font-weight: 700;
+            color: #2c3e50;
+            background: #e3f2fd;
+            padding: 3px 8px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+        }
+
+        .event-title {
+            font-weight: 600;
+            color: #2c3e50;
+            font-size: 1rem;
+            margin-bottom: 5px;
+            word-break: break-word;
+        }
+
+        .event-details {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 8px;
+            font-size: 0.85rem;
+        }
+
+        .event-detail {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            color: #555;
+        }
+
+        .event-detail i {
+            color: #3498db;
+            font-size: 0.9rem;
+        }
+
+        .event-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+
+        /* Estilos para o calendário mensal */
+        .calendar-container {
+            margin-top: 15px;
+        }
+
+        .calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .calendar-title {
+            font-size: 1.1rem;
+            color: #2c3e50;
+            font-weight: 600;
+        }
+
+        .calendar-nav {
+            display: flex;
+            gap: 8px;
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 3px;
+            margin-bottom: 10px;
+        }
+
+        .calendar-day-header {
+            text-align: center;
+            font-weight: 600;
+            color: #2c3e50;
+            padding: 6px 3px;
+            background-color: #f8f9fa;
+            border-radius: 4px;
+            font-size: 0.8rem;
+        }
+
+        .calendar-day {
+            text-align: center;
+            padding: 8px 3px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+            min-height: 40px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            font-size: 0.9rem;
+        }
+
+        .calendar-day:hover {
+            background-color: #f0f7ff;
+        }
+
+        .calendar-day.empty {
+            background-color: transparent;
+            cursor: default;
+        }
+
+        .calendar-day.empty:hover {
+            background-color: transparent;
+        }
+
+        .calendar-day.today {
+            background-color: #fff3cd;
+            border: 2px solid #ffc107;
+            font-weight: 700;
+        }
+
+        .calendar-day.has-event {
+            background-color: #ffeaea;
+            border: 2px solid #e74c3c;
+            font-weight: 600;
+            color: #c0392b;
+        }
+
+        .calendar-day.has-event:hover {
+            background-color = '#ffd6d6';
+        }
+
+        .calendar-day.has-multiple {
+            background-color: #f8d7da;
+            border-color: #721c24;
+        }
+
+        .calendar-day-number {
+            font-size: 0.9rem;
+            margin-bottom: 2px;
+        }
+
+        .calendar-day-events {
+            font-size: 0.6rem;
+            color: #e74c3c;
+            font-weight: 600;
+            max-width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            display: none;
+        }
+
+        @media (min-width: 480px) {
+            .calendar-day-events {
+                display: block;
+            }
+        }
+
+        .calendar-legend {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.75rem;
+        }
+
+        .legend-color {
+            width: 12px;
+            height: 12px;
+            border-radius: 3px;
+        }
+
+        .legend-today {
+            background-color: #fff3cd;
+            border: 1px solid #ffc107;
+        }
+
+        .legend-event {
+            background-color: #ffeaea;
+            border: 1px solid #e74c3c;
+        }
+
+        .legend-multiple {
+            background-color: #f8d7da;
+            border: 1px solid #721c24;
+        }
+
+        /* Modal (pop-up) */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            padding: 10px;
+        }
+
+        .modal-content {
+            background: white;
+            width: 100%;
+            max-width: 800px;
+            max-height: 90vh;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .modal-header {
+            background: #2c3e50;
+            color: white;
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-header h3 {
+            font-size: 1.2rem;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .close-btn:hover {
+            transform: scale(1.1);
+        }
+
+        .modal-body {
+            padding: 15px;
+            overflow-y: auto;
+            max-height: 70vh;
+        }
+
+        .events-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+            font-size: 0.85rem;
+        }
+
+        .events-table th, .events-table td {
+            padding: 8px 10px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .events-table th {
+            background-color: #f8f9fa;
+            color: #2c3e50;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .events-table tr:hover {
+            background-color: #f8f9fa;
+        }
+
+        .status-check {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+
+        .status-check:checked {
+            accent-color: #27ae60;
+        }
+
+        .completed {
+            background-color: #f0fff4 !important;
+            border-left-color: #27ae60 !important;
+        }
+
+        .completed .event-date {
+            background-color: #d4edda;
+            color: #155724;
+        }
+
+        .past-event {
+            opacity: 0.7;
+            background-color: #f8f9fa !important;
+            border-left-color: #95a5a6 !important;
+        }
+
+        .past-event .event-date {
+            background-color: #ecf0f1;
+            color: #7f8c8d;
+        }
+
+        .no-events {
+            text-align: center;
+            color: #777;
+            padding: 30px 15px;
+            font-style: italic;
+        }
+
+        /* Sidebar para relatório */
+        .report-sidebar {
+            position: fixed;
+            top: 0;
+            right: -100%;
+            width: 100%;
+            height: 100vh;
+            background: white;
+            box-shadow: -5px 0 15px rgba(0, 0, 0, 0.1);
+            z-index: 1001;
+            transition: right 0.3s ease;
+            overflow-y: auto;
+        }
+
+        @media (min-width: 768px) {
+            .report-sidebar {
+                width: 400px;
+                right: -400px;
+            }
+        }
+
+        .report-sidebar.active {
+            right: 0;
+        }
+
+        .report-header {
+            background: linear-gradient(135deg, #2c3e50, #3498db);
+            color: white;
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .report-header h3 {
+            font-size: 1.2rem;
+        }
+
+        .report-body {
+            padding: 15px;
+        }
+
+        /* Estilo para o relatório */
+        .report-section {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border-left: 4px solid #f39c12;
+        }
+
+        .report-title {
+            color: #2c3e50;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 1.1rem;
+        }
+
+        .progress-container {
+            margin: 15px 0;
+        }
+
+        .progress-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .progress-bar {
+            height: 15px;
+            background-color: #ecf0f1;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #27ae60, #2ecc71);
+            border-radius: 8px;
+            transition: width 0.5s ease-in-out;
+        }
+
+        .stats-container {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        @media (min-width: 480px) {
+            .stats-container {
+                grid-template-columns: repeat(4, 1fr);
+            }
+        }
+
+        .stat-box {
+            background: white;
+            padding: 12px;
+            border-radius: 8px;
+            text-align: center;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+        }
+
+        .stat-number {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #2c3e50;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            color: #7f8c8d;
+        }
+
+        .completed-events-list {
+            margin-top: 15px;
+        }
+
+        .completed-event-item {
+            background: white;
+            padding: 10px 12px;
+            margin-bottom: 8px;
+            border-radius: 6px;
+            border-left: 4px solid #27ae60;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .completed-event-info {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .completed-event-date {
+            font-size: 0.8rem;
+            color: #7f8c8d;
+        }
+
+        /* Configuração do Supabase */
+        .config-section {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 12px;
+            margin-top: 15px;
+            border-left: 4px solid #9b59b6;
+        }
+
+        .config-title {
+            color: #2c3e50;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 1.1rem;
+        }
+
+        .db-status {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin-left: 8px;
+        }
+
+        .db-connected {
+            background-color: #d4edda;
+            color: #155724;
+        }
+
+        .db-disconnected {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+
+        .overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+        }
+
+        .overlay.active {
+            display: block;
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 20px;
+            padding: 15px;
+            color: #777;
+            font-size: 0.8rem;
+            border-top: 1px solid #eee;
+        }
+
+        .today-highlight {
+            background-color: #fff3cd !important;
+            border-left-color: #ffc107 !important;
+        }
+
+        .today-highlight .event-date {
+            background-color: #ffeaa7;
+            color: #856404;
+        }
+
+        .date-navigation {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .date-filter {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .small-text {
+            font-size: 0.75rem;
+            color: #666;
+            margin-top: 3px;
+            line-height: 1.4;
+        }
+
+        .debug-section {
+            margin-top: 10px;
+            padding: 8px;
+            background: #fff3cd;
+            border-radius: 5px;
+            border-left: 4px solid #ffc107;
+            font-size: 0.8rem;
+        }
+
+        .mobile-menu {
+            display: none;
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background: white;
+            box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.1);
+            z-index: 999;
+            padding: 10px;
+        }
+
+        .mobile-menu-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        @media (max-width: 767px) {
+            .mobile-menu {
+                display: block;
+            }
+            
+            body {
+                padding-bottom: 70px;
+            }
+            
+            .btn-group {
+                justify-content: center;
+            }
+            
+            .calendar-grid {
+                gap: 2px;
+            }
+            
+            .calendar-day {
+                min-height: 35px;
+                padding: 5px 2px;
+                font-size: 0.8rem;
+            }
+            
+            .calendar-day-header {
+                padding: 5px 2px;
+                font-size: 0.75rem;
+            }
+            
+            .calendar-day-number {
+                font-size: 0.8rem;
+            }
+        }
+
+        /* Ajustes para telas muito pequenas */
+        @media (max-width: 360px) {
+            header h1 {
+                font-size: 1.5rem;
+            }
+            
+            .section-title {
+                font-size: 1.1rem;
+            }
+            
+            .btn {
+                padding: 8px 15px;
+                font-size: 0.85rem;
+            }
+            
+            .calendar-day {
+                min-height: 30px;
+                font-size: 0.75rem;
+            }
+            
+            .calendar-day-number {
+                font-size: 0.75rem;
+            }
+        }
+
+        /* Scrollbar personalizada */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #c1c1c1;
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #a8a8a8;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>CALENDÁRIO JA+</h1>
+            <p>Gerenciamento de Eventos</p>
+            <div class="header-actions">
+                <button class="btn btn-purple btn-small" id="configDbBtn">
+                    <i class="fas fa-database"></i> Banco de Dados
+                </button>
+                <button class="btn btn-warning btn-small" id="reportBtn">
+                    <i class="fas fa-chart-pie"></i> Relatório
+                </button>
+                <button class="btn btn-info btn-small" id="viewCalendarBtn">
+                    <i class="fas fa-calendar-week"></i> Calendário
+                </button>
+            </div>
+        </header>
+
+        <div class="main-grid">
+            <!-- Formulário e Upload -->
+            <div class="card">
+                <h2 class="section-title">Adicionar Evento</h2>
+                <form id="eventForm">
+                    <div class="form-group">
+                        <label for="eventDate">Data do Evento</label>
+                        <input type="date" id="eventDate" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="eventName">Nome do Evento</label>
+                        <input type="text" id="eventName" placeholder="Ex: Culto de Jovens" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="eventResponsible">Responsável</label>
+                        <input type="text" id="eventResponsible" placeholder="Nome do responsável" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="eventLocation">Local</label>
+                        <input type="text" id="eventLocation" placeholder="Local do evento" required>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-success" id="addEventBtn">	
+                        <i class="fas fa-plus"></i> Adicionar Evento
+                    </button>
+                </form>
+
+                <div class="upload-section">
+                    <h3 class="section-title">Upload de Planilha</h3>
+                    <p class="small-text">Faça upload de uma planilha Excel com os eventos.</p>
+                    
+                    <div class="upload-area" id="dropArea">
+                        <i class="fas fa-file-excel"></i>
+                        <p>Clique ou arraste o arquivo</p>
+                        <p class="small-text">Formato: Data, Evento, Responsável, Local</p>
+                    </div>
+                    
+                    <input type="file" id="fileInput" accept=".xlsx, .xls, .csv" style="display: none;">
+                    
+                    <div class="btn-group">
+                        <button class="btn btn-secondary btn-small" id="uploadBtn">
+                            <i class="fas fa-upload"></i> Upload
+                        </button>
+                        <button class="btn btn-info btn-small" id="downloadTemplateBtn">
+                            <i class="fas fa-download"></i> Template
+                        </button>
+                        <button class="btn btn-warning btn-small" id="debugBtn">
+                            <i class="fas fa-bug"></i> Debug
+                        </button>
+                        <button class="btn btn-warning btn-small" id="debugDatesBtn">
+                            <i class="fas fa-calendar-check"></i> Debug Datas
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Lista de Eventos -->
+            <div class="card">
+                <div class="date-navigation">
+                    <h2 class="section-title" style="margin-bottom: 0;">Próximos Eventos</h2>
+                    <div class="date-filter">
+                        <button class="btn btn-small btn-info" id="showAllBtn">
+                            <i class="fas fa-calendar-alt"></i> Todos
+                        </button>
+                        <button class="btn btn-small btn-warning" id="showTodayBtn">
+                            <i class="fas fa-calendar-day"></i> Hoje
+                        </button>
+                    </div>
+                </div>
+                
+                <div id="eventsList" class="events-list">
+                    <div class="no-events">
+                        <i class="fas fa-calendar-alt fa-2x" style="margin-bottom: 10px; color: #ccc;"></i>
+                        <p>Nenhum evento cadastrado ainda.</p>
+                        <p>Adicione eventos manualmente ou faça upload de uma planilha.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Calendário Mensal -->
+            <div class="card">
+                <h2 class="section-title">Calendário do Mês</h2>
+                <div class="calendar-container">
+                    <div class="calendar-header">
+                        <div class="calendar-title" id="calendarMonthTitle">Janeiro 2024</div>
+                        <div class="calendar-nav">
+                            <button class="btn btn-small btn-info" id="prevMonthBtn">
+                                <i class="fas fa-chevron-left"></i>
+                            </button>
+                            <button class="btn btn-small btn-info" id="todayMonthBtn">
+                                Hoje
+                            </button>
+                            <button class="btn btn-small btn-info" id="nextMonthBtn">
+                                <i class="fas fa-chevron-right"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="calendar-grid" id="calendarGrid">
+                        <!-- Dias da semana -->
+                        <div class="calendar-day-header">Dom</div>
+                        <div class="calendar-day-header">Seg</div>
+                        <div class="calendar-day-header">Ter</div>
+                        <div class="calendar-day-header">Qua</div>
+                        <div class="calendar-day-header">Qui</div>
+                        <div class="calendar-day-header">Sex</div>
+                        <div class="calendar-day-header">Sáb</div>
+                        
+                        <!-- Dias do mês serão gerados aqui -->
+                    </div>
+                    
+                    <div class="calendar-legend">
+                        <div class="legend-item">
+                            <div class="legend-color legend-today"></div>
+                            <span>Hoje</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color legend-event"></div>
+                            <span>Com evento</span>
+                        </div>
+                    </div>
+                    
+                    <div style="margin-top: 15px; text-align: center;">
+                        <button class="btn btn-info btn-small" id="viewDayEventsBtn">
+                            <i class="fas fa-calendar-day"></i> Ver Eventos do Dia
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Menu móvel (apenas para celular) -->
+        <div class="mobile-menu">
+            <div class="mobile-menu-grid">
+                <button class="btn btn-info btn-small" onclick="document.getElementById('eventDate').scrollIntoView({behavior: 'smooth'})">
+                    <i class="fas fa-plus"></i> Adicionar
+                </button>
+                <button class="btn btn-warning btn-small" id="mobileReportBtn">
+                    <i class="fas fa-chart-pie"></i> Relatório
+                </button>
+                <button class="btn btn-purple btn-small" id="mobileConfigBtn">
+                    <i class="fas fa-database"></i> Config
+                </button>
+            </div>
+        </div>
+
+        <!-- Modal para visualização do calendário completo -->
+        <div id="calendarModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>Calendário de Eventos</h3>
+                    <button class="close-btn" id="closeModalBtn">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <p>Eventos organizados por data:</p>
+                    
+                    <table class="events-table" id="calendarTable">
+                        <thead>
+                            <tr>
+                                <th>Status</th>
+                                <th>Data</th>
+                                <th>Evento</th>
+                                <th>Responsável</th>
+                                <th>Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="calendarTableBody">
+                            <!-- Dados serão preenchidos via JavaScript -->
+                        </tbody>
+                    </table>
+                    
+                    <div id="noEventsModal" class="no-events" style="display: none;">
+                        <p>Nenhum evento cadastrado ainda.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal para eventos de um dia específico -->
+        <div id="dayEventsModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>Eventos do Dia</h3>
+                    <button class="close-btn" id="closeDayModalBtn">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <h4 id="dayEventsTitle">Carregando...</h4>
+                    <div id="dayEventsList">
+                        <!-- Eventos do dia serão carregados aqui -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal para configuração do banco de dados -->
+        <div id="configModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3><i class="fas fa-database"></i> Configuração</h3>
+                    <button class="close-btn" id="closeConfigModalBtn">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div class="config-section" style="margin-top: 0; border-left: none;">
+                        <h3 class="config-title">Configuração do Supabase</h3>
+                        <div style="margin-bottom: 10px;">
+                            <span id="dbStatus" class="db-status db-disconnected">Desconectado</span>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="supabaseUrl">URL do Supabase</label>
+                            <input type="text" id="supabaseUrl" placeholder="https://seu-projeto.supabase.co">
+                            <small class="small-text">Project Settings → API → Project URL</small>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="supabaseKey">Chave Pública</label>
+                            <input type="text" id="supabaseKey" placeholder="sua-chave-publica">
+                            <small class="small-text">Project Settings → API → anon/public key</small>
+                        </div>
+                        
+                        <div class="btn-group">
+                            <button class="btn btn-info" id="connectDbBtn">
+                                <i class="fas fa-plug"></i> Conectar
+                            </button>
+                            <button class="btn btn-secondary" id="syncEventsBtn" style="display: none;">
+                                <i class="fas fa-sync"></i> Sincronizar
+                            </button>
+                            <button class="btn btn-purple" id="testConnectionBtn">
+                                <i class="fas fa-vial"></i> Testar
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar para relatório -->
+        <div class="report-sidebar" id="reportSidebar">
+            <div class="report-header">
+                <h3>Relatório de Eventos</h3>
+                <button class="close-btn" id="closeReportBtn">&times;</button>
+            </div>
+            <div class="report-body">
+                <div class="report-section">
+                    <h3 class="report-title"><i class="fas fa-chart-bar"></i> Estatísticas</h3>
+                    
+                    <div class="progress-container">
+                        <div class="progress-label">
+                            <span>Taxa de Conclusão</span>
+                            <span id="completionPercentage">0%</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="stats-container">
+                        <div class="stat-box">
+                            <div class="stat-number" id="totalEvents">0</div>
+                            <div class="stat-label">Total</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-number" id="completedEvents">0</div>
+                            <div class="stat-label">Concluídos</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-number" id="pendingEvents">0</div>
+                            <div class="stat-label">Pendentes</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-number" id="completionRate">0%</div>
+                            <div class="stat-label">Conclusão</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="completed-events-list">
+                    <h3 class="report-title" style="margin-top: 20px;"><i class="fas fa-check-circle"></i> Eventos Concluídos</h3>
+                    <div id="completedEventsList">
+                        <div class="no-events" id="noCompletedEvents">
+                            <p>Nenhum evento concluído ainda.</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div style="margin-top: 20px; text-align: center;">
+                    <button class="btn btn-info" id="exportReportBtn">
+                        <i class="fas fa-file-export"></i> Exportar Relatório
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Overlay para fechar sidebar -->
+        <div class="overlay" id="overlay"></div>
+
+        <footer>
+            <p>Grupo Jovem JA &copy; <span id="currentYear"></span> - Sistema de Gerenciamento de Eventos</p>
+            <p id="storageStatus">Armazenamento local</p>
+        </footer>
+    </div>
+
+    <script>
+        // Ano atual no footer
+        document.getElementById('currentYear').textContent = new Date().getFullYear();
+
+        // Variáveis globais
+        let events = [];
+        let supabaseClient = null;
+        let isConnectedToSupabase = false;
+        let currentFilter = 'upcoming'; // 'upcoming', 'today', 'all'
+        let currentCalendarMonth = new Date().getMonth();
+        let currentCalendarYear = new Date().getFullYear();
+        let selectedDay = null;
+
+        // Elementos DOM
+        const eventForm = document.getElementById('eventForm');
+        const eventsList = document.getElementById('eventsList');
+        const uploadBtn = document.getElementById('uploadBtn');
+        const fileInput = document.getElementById('fileInput');
+        const dropArea = document.getElementById('dropArea');
+        const viewCalendarBtn = document.getElementById('viewCalendarBtn');
+        const calendarModal = document.getElementById('calendarModal');
+        const closeModalBtn = document.getElementById('closeModalBtn');
+        const calendarTableBody = document.getElementById('calendarTableBody');
+        const noEventsModal = document.getElementById('noEventsModal');
+        const reportBtn = document.getElementById('reportBtn');
+        const reportSidebar = document.getElementById('reportSidebar');
+        const closeReportBtn = document.getElementById('closeReportBtn');
+        const overlay = document.getElementById('overlay');
+        const configDbBtn = document.getElementById('configDbBtn');
+        const configModal = document.getElementById('configModal');
+        const closeConfigModalBtn = document.getElementById('closeConfigModalBtn');
+        const connectDbBtn = document.getElementById('connectDbBtn');
+        const syncEventsBtn = document.getElementById('syncEventsBtn');
+        const testConnectionBtn = document.getElementById('testConnectionBtn');
+        const supabaseUrlInput = document.getElementById('supabaseUrl');
+        const supabaseKeyInput = document.getElementById('supabaseKey');
+        const dbStatus = document.getElementById('dbStatus');
+        const storageStatus = document.getElementById('storageStatus');
+        const showAllBtn = document.getElementById('showAllBtn');
+        const showTodayBtn = document.getElementById('showTodayBtn');
+        const addEventBtn = document.getElementById('addEventBtn');
+        const downloadTemplateBtn = document.getElementById('downloadTemplateBtn');
+        const debugBtn = document.getElementById('debugBtn');
+        const debugDatesBtn = document.getElementById('debugDatesBtn');
+        
+        // Elementos do calendário
+        const calendarGrid = document.getElementById('calendarGrid');
+        const calendarMonthTitle = document.getElementById('calendarMonthTitle');
+        const prevMonthBtn = document.getElementById('prevMonthBtn');
+        const todayMonthBtn = document.getElementById('todayMonthBtn');
+        const nextMonthBtn = document.getElementById('nextMonthBtn');
+        const viewDayEventsBtn = document.getElementById('viewDayEventsBtn');
+        const dayEventsModal = document.getElementById('dayEventsModal');
+        const closeDayModalBtn = document.getElementById('closeDayModalBtn');
+        const dayEventsTitle = document.getElementById('dayEventsTitle');
+        const dayEventsList = document.getElementById('dayEventsList');
+
+        // Elementos móveis
+        const mobileReportBtn = document.getElementById('mobileReportBtn');
+        const mobileConfigBtn = document.getElementById('mobileConfigBtn');
+
+        // ============================================
+        // FUNÇÕES PARA LIDAR COM FUSO HORÁRIO - SIMPLIFICADAS
+        // ============================================
+
+        // Função para obter data atual no formato YYYY-MM-DD
+        function getToday() {
+            const now = new Date();
+            // Usar fuso horário local
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        // Função para converter uma string de data para o formato YYYY-MM-DD
+        function formatDateForInput(dateString) {
+            if (!dateString) return '';
+            
+            // Se já estiver no formato YYYY-MM-DD, retorna como está
+            if (/^\d{4}-\d{2}-\d{2}$/.test(dateString)) {
+                return dateString;
+            }
+            
+            try {
+                // Tentar criar data
+                let date;
+                
+                // Se for string com formato conhecido
+                if (typeof dateString === 'string') {
+                    // Remover horas se houver
+                    const cleanDateStr = dateString.split(' ')[0].split('T')[0];
+                    
+                    // Tentar formato brasileiro DD/MM/YYYY
+                    const brMatch = cleanDateStr.match(/^(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{4})$/);
+                    if (brMatch) {
+                        const day = parseInt(brMatch[1]);
+                        const month = parseInt(brMatch[2]) - 1;
+                        const year = parseInt(brMatch[3]);
+                        date = new Date(year, month, day);
+                    } 
+                    // Tentar formato YYYY-MM-DD
+                    else if (cleanDateStr.match(/^\d{4}-\d{1,2}-\d{1,2}$/)) {
+                        const parts = cleanDateStr.split('-');
+                        const year = parseInt(parts[0]);
+                        const month = parseInt(parts[1]) - 1;
+                        const day = parseInt(parts[2]);
+                        date = new Date(year, month, day);
+                    }
+                    // Última tentativa
+                    else {
+                        date = new Date(cleanDateStr);
+                    }
+                } else {
+                    date = new Date(dateString);
+                }
+                
+                // Verificar se a data é válida
+                if (isNaN(date.getTime())) {
+                    console.error('Data inválida:', dateString);
+                    return '';
+                }
+                
+                // Formatando para YYYY-MM-DD
+                const year = date.getFullYear();
+                const month = String(date.getMonth() + 1).padStart(2, '0');
+                const day = String(date.getDate()).padStart(2, '0');
+                
+                return `${year}-${month}-${day}`;
+                
+            } catch (error) {
+                console.error('Erro ao formatar data:', dateString, error);
+                return '';
+            }
+        }
+
+        // Função para verificar se uma data é hoje
+        function isToday(dateString) {
+            if (!dateString) return false;
+            
+            const inputDate = formatDateForInput(dateString);
+            const today = getToday();
+            
+            return inputDate === today;
+        }
+
+        // Função para verificar se uma data é no passado
+        function isPastDate(dateString) {
+            if (!dateString) return false;
+            
+            const inputDate = formatDateForInput(dateString);
+            const today = getToday();
+            
+            return inputDate < today;
+        }
+
+        // Função para formatar data para exibição (DD/MM/YYYY)
+        function formatDateForDisplay(dateString) {
+            if (!dateString) return '';
+            
+            try {
+                const formattedDate = formatDateForInput(dateString);
+                if (!formattedDate) return 'Data inválida';
+                
+                const parts = formattedDate.split('-');
+                if (parts.length === 3) {
+                    return `${parts[2]}/${parts[1]}/${parts[0]}`;
+                }
+                
+                return dateString;
+            } catch (error) {
+                console.error('Erro ao formatar data para exibição:', dateString, error);
+                return 'Data inválida';
+            }
+        }
+
+        // ============================================
+        // FUNÇÕES PARA O CALENDÁRIO MENSAL
+        // ============================================
+
+        // Função para gerar o calendário do mês
+        function generateCalendar() {
+            // Limpar o calendário (mantendo apenas os cabeçalhos)
+            while (calendarGrid.children.length > 7) {
+                calendarGrid.removeChild(calendarGrid.lastChild);
+            }
+            
+            // Atualizar título do mês
+            const monthNames = [
+                'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
+                'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'
+            ];
+            calendarMonthTitle.textContent = `${monthNames[currentCalendarMonth]} ${currentCalendarYear}`;
+            
+            // Obter primeiro dia do mês e último dia do mês
+            const firstDayOfMonth = new Date(currentCalendarYear, currentCalendarMonth, 1);
+            const lastDayOfMonth = new Date(currentCalendarYear, currentCalendarMonth + 1, 0);
+            
+            // Dias da semana (0 = Domingo, 1 = Segunda, etc.)
+            const startingDayOfWeek = firstDayOfMonth.getDay();
+            const totalDaysInMonth = lastDayOfMonth.getDate();
+            
+            // Adicionar células vazias para os dias antes do primeiro dia do mês
+            for (let i = 0; i < startingDayOfWeek; i++) {
+                const emptyDay = document.createElement('div');
+                emptyDay.className = 'calendar-day empty';
+                calendarGrid.appendChild(emptyDay);
+            }
+            
+            // Adicionar os dias do mês
+            for (let day = 1; day <= totalDaysInMonth; day++) {
+                const dayElement = document.createElement('div');
+                
+                // Formatar data como YYYY-MM-DD
+                const dateStr = `${currentCalendarYear}-${String(currentCalendarMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                
+                // Verificar se é hoje
+                const today = getToday();
+                const isTodayDate = dateStr === today;
+                
+                // Verificar quantos eventos têm neste dia
+                const dayEvents = events.filter(event => {
+                    const eventDate = formatDateForInput(event.date);
+                    return eventDate === dateStr;
+                });
+                const hasEvents = dayEvents.length > 0;
+                const hasMultipleEvents = dayEvents.length > 1;
+                
+                // Configurar classes CSS
+                let dayClass = 'calendar-day';
+                if (isTodayDate) {
+                    dayClass += ' today';
+                }
+                if (hasEvents) {
+                    dayClass += ' has-event';
+                }
+                if (hasMultipleEvents) {
+                    dayClass += ' has-multiple';
+                }
+                
+                dayElement.className = dayClass;
+                dayElement.dataset.date = dateStr;
+                
+                // Adicionar número do dia
+                const dayNumber = document.createElement('div');
+                dayNumber.className = 'calendar-day-number';
+                dayNumber.textContent = day;
+                dayElement.appendChild(dayNumber);
+                
+                // Adicionar indicador de eventos se houver
+                if (hasEvents) {
+                    const eventsIndicator = document.createElement('div');
+                    eventsIndicator.className = 'calendar-day-events';
+                    if (hasMultipleEvents) {
+                        eventsIndicator.textContent = `${dayEvents.length} eventos`;
+                    } else {
+                        eventsIndicator.textContent = dayEvents[0].name.substring(0, 10) + (dayEvents[0].name.length > 10 ? '...' : '');
+                    }
+                    dayElement.appendChild(eventsIndicator);
+                }
+                
+                // Adicionar evento de clique
+                dayElement.addEventListener('click', () => {
+                    // Remover seleção anterior
+                    document.querySelectorAll('.calendar-day.selected').forEach(el => {
+                        el.classList.remove('selected');
+                    });
+                    
+                    // Adicionar seleção atual
+                    dayElement.classList.add('selected');
+                    selectedDay = dateStr;
+                    
+                    // Habilitar botão de ver eventos do dia
+                    viewDayEventsBtn.disabled = false;
+                });
+                
+                calendarGrid.appendChild(dayElement);
+            }
+            
+            // Adicionar células vazias para completar a grade (se necessário)
+            const totalCells = startingDayOfWeek + totalDaysInMonth;
+            const remainingCells = 42 - totalCells; // 6 semanas * 7 dias = 42 células
+            
+            for (let i = 0; i < remainingCells; i++) {
+                const emptyDay = document.createElement('div');
+                emptyDay.className = 'calendar-day empty';
+                calendarGrid.appendChild(emptyDay);
+            }
+            
+            // Desabilitar botão de ver eventos do dia se nenhum dia estiver selecionado
+            if (!selectedDay) {
+                viewDayEventsBtn.disabled = true;
+            }
+        }
+
+        // Função para navegar para o mês anterior
+        function goToPreviousMonth() {
+            currentCalendarMonth--;
+            if (currentCalendarMonth < 0) {
+                currentCalendarMonth = 11;
+                currentCalendarYear--;
+            }
+            selectedDay = null;
+            generateCalendar();
+        }
+
+        // Função para navegar para o próximo mês
+        function goToNextMonth() {
+            currentCalendarMonth++;
+            if (currentCalendarMonth > 11) {
+                currentCalendarMonth = 0;
+                currentCalendarYear++;
+            }
+            selectedDay = null;
+            generateCalendar();
+        }
+
+        // Função para ir para o mês atual
+        function goToTodayMonth() {
+            const today = new Date();
+            currentCalendarMonth = today.getMonth();
+            currentCalendarYear = today.getFullYear();
+            selectedDay = null;
+            generateCalendar();
+        }
+
+        // Função para mostrar eventos de um dia específico
+        function showDayEvents() {
+            if (!selectedDay) return;
+            
+            const dayEvents = events.filter(event => {
+                const eventDate = formatDateForInput(event.date);
+                return eventDate === selectedDay;
+            });
+            
+            // Atualizar título
+            dayEventsTitle.textContent = `Eventos do dia ${formatDateForDisplay(selectedDay)}`;
+            
+            // Limpar lista
+            dayEventsList.innerHTML = '';
+            
+            if (dayEvents.length === 0) {
+                dayEventsList.innerHTML = `
+                    <div class="no-events">
+                        <p>Nenhum evento para este dia.</p>
+                    </div>
+                `;
+            } else {
+                // Ordenar eventos por hora (se houver) ou por ordem de criação
+                dayEvents.sort((a, b) => {
+                    // Se os eventos tiverem hora, ordenar por hora
+                    // Caso contrário, manter a ordem de criação
+                    return new Date(a.created_at) - new Date(b.created_at);
+                });
+                
+                // Adicionar eventos à lista
+                dayEvents.forEach(event => {
+                    const eventElement = document.createElement('div');
+                    eventElement.className = 'event-card';
+                    
+                    if (event.completed) {
+                        eventElement.classList.add('completed');
+                    }
+                    
+                    eventElement.innerHTML = `
+                        <div class="event-header">
+                            <div class="event-date">${formatDateForDisplay(event.date)}</div>
+                            <div>
+                                <input type="checkbox" class="status-check" ${event.completed ? 'checked' : ''} 
+                                       onchange="toggleEventStatus(${event.id})">
+                                <span style="font-size: 0.8rem; color: #777;">Concluído</span>
+                            </div>
+                        </div>
+                        <div class="event-title">${event.name}</div>
+                        <div class="event-details">
+                            <div class="event-detail">
+                                <i class="fas fa-user"></i>
+                                <span>${event.responsible}</span>
+                            </div>
+                            <div class="event-detail">
+                                <i class="fas fa-map-marker-alt"></i>
+                                <span>${event.location}</span>
+                            </div>
+                        </div>
+                        <div class="event-actions">
+                            <button class="btn btn-small btn-success" onclick="toggleEventStatus(${event.id})">
+                                <i class="fas fa-check"></i> ${event.completed ? 'Desfazer' : 'Concluir'}
+                            </button>
+                            <button class="btn btn-small btn-danger" onclick="deleteEvent(${event.id})">
+                                <i class="fas fa-trash"></i> Excluir
+                            </button>
+                        </div>
+                    `;
+                    
+                    dayEventsList.appendChild(eventElement);
+                });
+            }
+            
+            // Mostrar modal
+            dayEventsModal.style.display = 'flex';
+        }
+
+        // ============================================
+        // FUNÇÕES PRINCIPAIS DO SISTEMA
+        // ============================================
+
+        // Carregar eventos do localStorage ou Supabase
+        async function loadEvents() {
+            // Primeiro tentar carregar do localStorage
+            const localEvents = localStorage.getItem('jovemJA_events');
+            if (localEvents) {
+                events = JSON.parse(localEvents);
+                storageStatus.textContent = 'Dados carregados do armazenamento local';
+            } else {
+                // Se não há eventos locais, usar dados de exemplo
+                events = getSampleEvents();
+                storageStatus.textContent = 'Usando dados de exemplo';
+            }
+            
+            // Se conectado ao Supabase, tentar carregar do banco
+            if (isConnectedToSupabase) {
+                await loadEventsFromSupabase();
+            }
+            
+            renderEvents();
+            renderCalendarTable();
+            updateReport();
+            generateCalendar(); // Gerar calendário após carregar eventos
+        }
+
+        // Carregar eventos do Supabase
+        async function loadEventsFromSupabase() {
+            try {
+                const { data, error } = await supabaseClient
+                    .from('events')
+                    .select('*')
+                    .order('date', { ascending: true });
+                
+                if (error) throw error;
+                
+                if (data && data.length > 0) {
+                    // Converter dados do Supabase para o formato local
+                    events = data.map(item => ({
+                        id: item.id,
+                        date: item.date,
+                        name: item.event_name,
+                        responsible: item.responsible,
+                        location: item.location,
+                        completed: item.completed,
+                        created_at: item.created_at
+                    }));
+                    
+                    // Salvar no localStorage para backup
+                    localStorage.setItem('jovemJA_events', JSON.stringify(events));
+                    storageStatus.textContent = 'Dados sincronizados com Supabase';
+                }
+            } catch (error) {
+                console.error('Erro ao carregar eventos do Supabase:', error);
+                storageStatus.textContent = 'Erro ao carregar do Supabase. Usando dados locais.';
+            }
+        }
+
+        // Salvar eventos no Supabase
+        async function saveEventsToSupabase() {
+            if (!isConnectedToSupabase) return;
+            
+            try {
+                // Para simplificar, vamos adicionar todos os eventos
+                for (const event of events) {
+                    const { error } = await supabaseClient
+                        .from('events')
+                        .upsert({
+                            id: event.id,
+                            date: event.date,
+                            event_name: event.name,
+                            responsible: event.responsible,
+                            location: event.location,
+                            completed: event.completed,
+                            created_at: event.created_at || new Date().toISOString()
+                        }, { onConflict: 'id' });
+                    
+                    if (error) throw error;
+                }
+                
+                storageStatus.textContent = 'Dados salvos no Supabase';
+            } catch (error) {
+                console.error('Erro ao salvar eventos no Supabase:', error);
+                storageStatus.textContent = 'Erro ao salvar no Supabase';
+            }
+        }
+
+        // Dados de exemplo (com datas futuras)
+        function getSampleEvents() {
+            const today = getToday();
+            console.log('Data atual para exemplo:', today);
+            
+            // Converter a string de hoje para objeto Date
+            const todayParts = today.split('-');
+            const todayDate = new Date(
+                parseInt(todayParts[0]),
+                parseInt(todayParts[1]) - 1,
+                parseInt(todayParts[2])
+            );
+            
+            const tomorrow = new Date(todayDate);
+            tomorrow.setDate(tomorrow.getDate() + 1);
+            
+            const nextWeek = new Date(todayDate);
+            nextWeek.setDate(nextWeek.getDate() + 7);
+            
+            const twoWeeks = new Date(todayDate);
+            twoWeeks.setDate(twoWeeks.getDate() + 14);
+            
+            // Formatando as datas corretamente
+            const formatDate = (date) => {
+                const year = date.getFullYear();
+                const month = String(date.getMonth() + 1).padStart(2, '0');
+                const day = String(date.getDate()).padStart(2, '0');
+                return `${year}-${month}-${day}`;
+            };
+            
+            const sampleEvents = [
+                {
+                    id: 1,
+                    date: formatDate(tomorrow),
+                    name: "Culto de Jovens",
+                    responsible: "Maria Silva",
+                    location: "Sede Principal",
+                    completed: true
+                },
+                {
+                    id: 2,
+                    date: formatDate(nextWeek),
+                    name: "Estudo Bíblico",
+                    responsible: "João Santos",
+                    location: "Salão de Eventos",
+                    completed: false
+                },
+                {
+                    id: 3,
+                    date: formatDate(twoWeeks),
+                    name: "Retiro Espiritual",
+                    responsible: "Ana Costa",
+                    location: "Acampamento Monte Alto",
+                    completed: false
+                },
+                {
+                    id: 4,
+                    date: today, // Usar a data de hoje formatada
+                    name: "Ação Social de Hoje",
+                    responsible: "Pedro Almeida",
+                    location: "Comunidade Vila Nova",
+                    completed: true
+                }
+            ];
+            
+            console.log('Eventos de exemplo:', sampleEvents);
+            return sampleEvents;
+        }
+
+        // Calcular estatísticas
+        function calculateStats() {
+            const totalEvents = events.length;
+            const completedEvents = events.filter(event => event.completed).length;
+            const pendingEvents = totalEvents - completedEvents;
+            const completionRate = totalEvents > 0 ? Math.round((completedEvents / totalEvents) * 100) : 0;
+            
+            return {
+                totalEvents,
+                completedEvents,
+                pendingEvents,
+                completionRate
+            };
+        }
+
+        // Atualizar relatório
+        function updateReport() {
+            const stats = calculateStats();
+            
+            // Atualizar elementos do relatório
+            document.getElementById('totalEvents').textContent = stats.totalEvents;
+            document.getElementById('completedEvents').textContent = stats.completedEvents;
+            document.getElementById('pendingEvents').textContent = stats.pendingEvents;
+            document.getElementById('completionRate').textContent = `${stats.completionRate}%`;
+            document.getElementById('completionPercentage').textContent = `${stats.completionRate}%`;
+            
+            // Atualizar barra de progresso
+            document.getElementById('progressFill').style.width = `${stats.completionRate}%`;
+            
+            // Atualizar lista de eventos concluídos
+            const completedEventsList = document.getElementById('completedEventsList');
+            const noCompletedEvents = document.getElementById('noCompletedEvents');
+            
+            const completedEvents = events.filter(event => event.completed);
+            
+            if (completedEvents.length === 0) {
+                noCompletedEvents.style.display = 'block';
+                completedEventsList.innerHTML = '';
+            } else {
+                noCompletedEvents.style.display = 'none';
+                
+                // Ordenar eventos concluídos por data (mais recentes primeiro)
+                completedEvents.sort((a, b) => new Date(b.date) - new Date(a.date));
+                
+                // Gerar lista de eventos concluídos
+                let completedEventsHTML = '';
+                completedEvents.forEach(event => {
+                    completedEventsHTML += `
+                        <div class="completed-event-item">
+                            <div class="completed-event-info">
+                                <strong>${event.name}</strong>
+                                <div class="completed-event-detail">
+                                    <span class="completed-event-date">${formatDateForDisplay(event.date)}</span> | 
+                                    <span>Responsável: ${event.responsible}</span> | 
+                                    <span>Local: ${event.location}</span>
+                                </div>
+                            </div>
+                            <button class="btn btn-small btn-danger" onclick="deleteEvent(${event.id})">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    `;
+                });
+                
+                completedEventsList.innerHTML = completedEventsHTML;
+            }
+        }
+
+        // Filtrar eventos com base na seleção atual
+        function filterEvents() {
+            const today = getToday();
+            
+            switch(currentFilter) {
+                case 'today':
+                    return events.filter(event => {
+                        const eventDate = formatDateForInput(event.date);
+                        return eventDate === today && !event.completed;
+                    });
+                case 'all':
+                    return events.filter(event => !event.completed);
+                case 'upcoming':
+                default:
+                    return events.filter(event => {
+                        const eventDate = formatDateForInput(event.date);
+                        return (eventDate >= today || isToday(event.date)) && !event.completed;
+                    });
+            }
+        }
+
+        // Renderizar eventos na lista
+        function renderEvents() {
+            // Filtrar eventos com base na seleção atual
+            const filteredEvents = filterEvents();
+            
+            // Se não houver eventos
+            if (filteredEvents.length === 0) {
+                let message = '';
+                switch(currentFilter) {
+                    case 'today':
+                        message = 'Nenhum evento para hoje.';
+                        break;
+                    case 'all':
+                        message = 'Nenhum evento pendente.';
+                        break;
+                    case 'upcoming':
+                    default:
+                        message = 'Nenhum evento futuro pendente.';
+                        break;
+                }
+                
+                eventsList.innerHTML = `
+                    <div class="no-events">
+                        <i class="fas fa-calendar-alt fa-2x" style="margin-bottom: 10px; color: #ccc;"></i>
+                        <p>${message}</p>
+                        <p>Adicione eventos manualmente ou faça upload de uma planilha.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            // Ordenar eventos por data (mais próximo primeiro)
+            const sortedEvents = filteredEvents.sort((a, b) => {
+                const dateA = new Date(formatDateForInput(a.date));
+                const dateB = new Date(formatDateForInput(b.date));
+                return dateA - dateB;
+            });
+            
+            // Limpar lista
+            eventsList.innerHTML = '';
+            
+            // Adicionar eventos à lista
+            sortedEvents.forEach(event => {
+                const eventCard = document.createElement('div');
+                let cardClass = 'event-card';
+                
+                if (event.completed) {
+                    cardClass += ' completed';
+                } else if (isPastDate(event.date)) {
+                    cardClass += ' past-event';
+                } else if (isToday(event.date)) {
+                    cardClass += ' today-highlight';
+                }
+                
+                eventCard.className = cardClass;
+                eventCard.dataset.id = event.id;
+                
+                eventCard.innerHTML = `
+                    <div class="event-header">
+                        <div class="event-date">${formatDateForDisplay(event.date)} ${isToday(event.date) ? '(Hoje)' : ''}</div>
+                        <div>
+                            <input type="checkbox" class="status-check" ${event.completed ? 'checked' : ''} 
+                                   onchange="toggleEventStatus(${event.id})">
+                            <span style="font-size: 0.8rem; color: #777;">Concluído</span>
+                        </div>
+                    </div>
+                    <div class="event-title">${event.name}</div>
+                    <div class="event-details">
+                        <div class="event-detail">
+                            <i class="fas fa-user"></i>
+                            <span>${event.responsible}</span>
+                        </div>
+                        <div class="event-detail">
+                            <i class="fas fa-map-marker-alt"></i>
+                            <span>${event.location}</span>
+                        </div>
+                    </div>
+                    <div class="event-actions">
+                        <button class="btn btn-small btn-success" onclick="toggleEventStatus(${event.id})">
+                            <i class="fas fa-check"></i> ${event.completed ? 'Desfazer' : 'Concluir'}
+                        </button>
+                        <button class="btn btn-small btn-danger" onclick="deleteEvent(${event.id})">
+                            <i class="fas fa-trash"></i> Excluir
+                        </button>
+                    </div>
+                `;
+                
+                eventsList.appendChild(eventCard);
+            });
+            
+            // Atualizar relatório
+            updateReport();
+        }
+
+        // Alternar status do evento
+        async function toggleEventStatus(eventId) {
+            const eventIndex = events.findIndex(e => e.id === eventId);
+            if (eventIndex !== -1) {
+                events[eventIndex].completed = !events[eventIndex].completed;
+                
+                // Salvar no localStorage
+                localStorage.setItem('jovemJA_events', JSON.stringify(events));
+                
+                // Se conectado ao Supabase, salvar também lá
+                if (isConnectedToSupabase) {
+                    await saveEventsToSupabase();
+                }
+                
+                renderEvents();
+                renderCalendarTable();
+                updateReport();
+                generateCalendar(); // Atualizar calendário também
+            }
+        }
+
+        // Excluir evento
+        async function deleteEvent(eventId) {
+            if (confirm('Tem certeza que deseja excluir este evento? Esta ação não pode ser desfeita.')) {
+                events = events.filter(event => event.id !== eventId);
+                
+                // Salvar no localStorage
+                localStorage.setItem('jovemJA_events', JSON.stringify(events));
+                
+                // Se conectado ao Supabase, tentar excluir também lá
+                if (isConnectedToSupabase) {
+                    try {
+                        const { error } = await supabaseClient
+                            .from('events')
+                            .delete()
+                            .eq('id', eventId);
+                        
+                        if (error) throw error;
+                    } catch (error) {
+                        console.error('Erro ao excluir evento do Supabase:', error);
+                    }
+                }
+                
+                renderEvents();
+                renderCalendarTable();
+                updateReport();
+                generateCalendar(); // Atualizar calendário também
+            }
+        }
+
+        // Adicionar novo evento via formulário
+        eventForm.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const date = document.getElementById('eventDate').value;
+            const name = document.getElementById('eventName').value;
+            const responsible = document.getElementById('eventResponsible').value;
+            const location = document.getElementById('eventLocation').value;
+            
+            // Validar dados
+            if (!date || !name || !responsible || !location) {
+                alert('Por favor, preencha todos os campos.');
+                return;
+            }
+            
+            console.log('Data do input:', date);
+            
+            // A data do input type="date" já vem no formato YYYY-MM-DD
+            // Mas precisamos garantir que seja tratada corretamente
+            const formattedDate = formatDateForInput(date);
+            
+            console.log('Data formatada:', formattedDate);
+            
+            if (!formattedDate) {
+                alert('Data inválida. Por favor, selecione uma data válida.');
+                return;
+            }
+            
+            // Validar se a data não é no passado (permitindo hoje)
+            if (isPastDate(formattedDate) && !isToday(formattedDate)) {
+                if (!confirm('A data selecionada é no passado. Deseja adicionar mesmo assim?')) {
+                    return;
+                }
+            }
+            
+            // Gerar ID único
+            const newId = events.length > 0 ? Math.max(...events.map(e => e.id)) + 1 : 1;
+            
+            // Adicionar novo evento
+            const newEvent = {
+                id: newId,
+                date: formattedDate, // Usar a data já formatada
+                name: name,
+                responsible: responsible,
+                location: location,
+                completed: false,
+                created_at: new Date().toISOString()
+            };
+            
+            console.log('Novo evento criado:', newEvent);
+            
+            events.push(newEvent);
+            
+            // Salvar no localStorage
+            localStorage.setItem('jovemJA_events', JSON.stringify(events));
+            
+            // Se conectado ao Supabase, salvar também lá
+            if (isConnectedToSupabase) {
+                await saveEventsToSupabase();
+            }
+            
+            renderEvents();
+            renderCalendarTable();
+            updateReport();
+            generateCalendar(); // Atualizar calendário também
+            
+            // Limpar formulário (mantendo a data como hoje)
+            document.getElementById('eventName').value = '';
+            document.getElementById('eventResponsible').value = '';
+            document.getElementById('eventLocation').value = '';
+            
+            // Manter a data atual
+            document.getElementById('eventDate').value = getToday();
+            
+            // Feedback visual
+            const originalText = addEventBtn.innerHTML;
+            addEventBtn.innerHTML = '<i class="fas fa-check"></i> Evento Adicionado!';
+            addEventBtn.style.backgroundColor = '#27ae60';
+            
+            setTimeout(() => {
+                addEventBtn.innerHTML = originalText;
+                addEventBtn.style.backgroundColor = '';
+            }, 2000);
+        });
+
+        // Conectar ao Supabase
+        connectDbBtn.addEventListener('click', async function() {
+            await connectToSupabase();
+        });
+
+        // Testar conexão com Supabase
+        testConnectionBtn.addEventListener('click', async function() {
+            const supabaseUrl = supabaseUrlInput.value.trim();
+            const supabaseKey = supabaseKeyInput.value.trim();
+            
+            if (!supabaseUrl || !supabaseKey) {
+                alert('Por favor, preencha a URL e a chave do Supabase.');
+                return;
+            }
+            
+            try {
+                // Criar cliente Supabase temporário para teste
+                const testClient = supabase.createClient(supabaseUrl, supabaseKey);
+                
+                // Testar a conexão
+                const { data, error } = await testClient
+                    .from('events')
+                    .select('count', { count: 'exact', head: true });
+                
+                if (error) throw error;
+                
+                alert('Conexão testada com sucesso! O Supabase está acessível.');
+            } catch (error) {
+                console.error('Erro ao testar conexão:', error);
+                alert('Erro ao conectar ao Supabase. Verifique:\n1. As credenciais estão corretas\n2. A tabela "events" existe\n3. As políticas RLS estão configuradas');
+            }
+        });
+
+        // Função para conectar ao Supabase
+        async function connectToSupabase() {
+            const supabaseUrl = supabaseUrlInput.value.trim();
+            const supabaseKey = supabaseKeyInput.value.trim();
+            
+            if (!supabaseUrl || !supabaseKey) {
+                alert('Por favor, preencha a URL e a chave do Supabase.');
+                return;
+            }
+            
+            try {
+                // Criar cliente Supabase
+                supabaseClient = supabase.createClient(supabaseUrl, supabaseKey);
+                
+                // Testar a conexão
+                const { data, error } = await supabaseClient
+                    .from('events')
+                    .select('count', { count: 'exact', head: true });
+                
+                if (error) throw error;
+                
+                // Conexão bem-sucedida
+                isConnectedToSupabase = true;
+                dbStatus.textContent = 'Conectado';
+                dbStatus.className = 'db-status db-connected';
+                syncEventsBtn.style.display = 'inline-block';
+                connectDbBtn.style.display = 'none';
+                
+                // Salvar credenciais no localStorage
+                localStorage.setItem('supabase_url', supabaseUrl);
+                localStorage.setItem('supabase_key', supabaseKey);
+                
+                // Carregar eventos do Supabase
+                await loadEventsFromSupabase();
+                renderEvents();
+                renderCalendarTable();
+                updateReport();
+                generateCalendar();
+                
+                alert('Conectado ao Supabase com sucesso!');
+                closeConfigModal();
+            } catch (error) {
+                console.error('Erro ao conectar ao Supabase:', error);
+                alert('Erro ao conectar ao Supabase. Verifique as credenciais e tente novamente.');
+            }
+        }
+
+        // Sincronizar eventos
+        syncEventsBtn.addEventListener('click', async function() {
+            if (!isConnectedToSupabase) {
+                alert('Conecte-se ao Supabase primeiro.');
+                return;
+            }
+            
+            try {
+                await saveEventsToSupabase();
+                alert('Eventos sincronizados com o Supabase!');
+            } catch (error) {
+                console.error('Erro ao sincronizar eventos:', error);
+                alert('Erro ao sincronizar eventos com o Supabase.');
+            }
+        });
+
+        // ============================
+        // FUNÇÕES PARA UPLOAD DE EXCEL - CORRIGIDAS
+        // ============================
+
+        // Função para parsear data do Excel - VERSÃO SIMPLIFICADA E CORRIGIDA
+        function parseDate(dateStr) {
+            if (!dateStr) return null;
+            
+            dateStr = dateStr.toString().trim();
+            console.log('Parseando data do Excel:', dateStr);
+            
+            // Remover horas se houver
+            dateStr = dateStr.split(' ')[0];
+            dateStr = dateStr.split('T')[0];
+            
+            // 1. Tentar como número do Excel (número de série)
+            if (!isNaN(dateStr) && parseFloat(dateStr) > 0) {
+                console.log('Tentando como número do Excel:', dateStr);
+                // Excel usa 1 = 1 Jan 1900 (mas com bug para 29 Feb 1900)
+                const excelEpoch = new Date(1899, 11, 30); // 30 Dec 1899
+                const excelDays = parseFloat(dateStr);
+                const date = new Date(excelEpoch.getTime() + (excelDays) * 86400000);
+                
+                if (!isNaN(date.getTime())) {
+                    console.log('Data do Excel convertida:', date);
+                    // Ajustar para fuso horário local
+                    return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+                }
+            }
+            
+            // 2. Tentar formato YYYY-MM-DD
+            const isoMatch = dateStr.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+            if (isoMatch) {
+                const year = parseInt(isoMatch[1]);
+                const month = parseInt(isoMatch[2]) - 1;
+                const day = parseInt(isoMatch[3]);
+                const date = new Date(year, month, day);
+                if (!isNaN(date.getTime())) {
+                    console.log('Data parseada como YYYY-MM-DD:', date);
+                    return date;
+                }
+            }
+            
+            // 3. Tentar formato DD/MM/YYYY (brasileiro)
+            const brMatch = dateStr.match(/^(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{4})$/);
+            if (brMatch) {
+                const day = parseInt(brMatch[1]);
+                const month = parseInt(brMatch[2]) - 1;
+                const year = parseInt(brMatch[3]);
+                
+                const date = new Date(year, month, day);
+                if (!isNaN(date.getTime())) {
+                    console.log('Data parseada como DD/MM/YYYY:', date);
+                    return date;
+                }
+            }
+            
+            // 4. Tentar formato MM/DD/YYYY (americano)
+            const usMatch = dateStr.match(/^(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{4})$/);
+            if (usMatch) {
+                const month = parseInt(usMatch[1]) - 1;
+                const day = parseInt(usMatch[2]);
+                const year = parseInt(usMatch[3]);
+                
+                const date = new Date(year, month, day);
+                if (!isNaN(date.getTime())) {
+                    console.log('Data parseada como MM/DD/YYYY:', date);
+                    return date;
+                }
+            }
+            
+            // 5. Usar a biblioteca moment.js para tentar diferentes formatos
+            const formats = [
+                'YYYY-MM-DD',
+                'DD/MM/YYYY',
+                'DD-MM-YYYY',
+                'MM/DD/YYYY', 
+                'MM-DD-YYYY',
+                'YYYY/MM/DD',
+                'DD.MM.YYYY',
+                'D/M/YYYY',
+                'D-M-YYYY'
+            ];
+            
+            for (const format of formats) {
+                const date = moment(dateStr, format, true);
+                if (date.isValid()) {
+                    console.log('Data parseada com moment.js (formato:', format, '):', date.toDate());
+                    return new Date(date.year(), date.month(), date.date());
+                }
+            }
+            
+            // 6. Última tentativa - Date nativo
+            try {
+                const date = new Date(dateStr);
+                if (!isNaN(date.getTime())) {
+                    // Criar nova data sem informações de hora para evitar problemas de fuso
+                    const cleanDate = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+                    console.log('Data parseada com Date():', cleanDate);
+                    return cleanDate;
+                }
+            } catch (e) {
+                console.error('Erro ao parsear data com Date():', dateStr, e);
+            }
+            
+            console.log('Não foi possível parsear a data:', dateStr);
+            return null;
+        }
+
+        // Função para ler arquivo Excel
+        function readExcelFile(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                
+                reader.onload = function(e) {
+                    try {
+                        let data;
+                        if (file.name.toLowerCase().endsWith('.csv')) {
+                            // Para CSV
+                            const csvText = e.target.result;
+                            const workbook = XLSX.read(csvText, { type: 'string' });
+                            const firstSheetName = workbook.SheetNames[0];
+                            const worksheet = workbook.Sheets[firstSheetName];
+                            data = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: '' });
+                        } else {
+                            // Para Excel
+                            const arrayBuffer = e.target.result;
+                            const workbook = XLSX.read(new Uint8Array(arrayBuffer), { type: 'array' });
+                            const firstSheetName = workbook.SheetNames[0];
+                            const worksheet = workbook.Sheets[firstSheetName];
+                            data = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: '' });
+                        }
+                        
+                        console.log('Dados lidos do arquivo:', data);
+                        resolve(data);
+                        
+                    } catch (error) {
+                        console.error('Erro na conversão do arquivo:', error);
+                        reject(new Error('Erro ao ler o arquivo. Verifique se é um arquivo Excel ou CSV válido.'));
+                    }
+                };
+                
+                reader.onerror = function() {
+                    reject(new Error('Erro ao ler o arquivo. O arquivo pode estar corrompido.'));
+                };
+                
+                if (file.name.toLowerCase().endsWith('.csv')) {
+                    reader.readAsText(file);
+                } else {
+                    reader.readAsArrayBuffer(file);
+                }
+            });
+        }
+
+        // Processar dados do Excel - VERSÃO CORRIGIDA
+        async function processAndSaveExcelData(excelData) {
+            const result = {
+                success: 0,
+                errors: 0,
+                skipped: 0,
+                details: []
+            };
+            
+            // Ignorar cabeçalho
+            const rows = excelData.slice(1);
+            
+            for (let i = 0; i < rows.length; i++) {
+                const row = rows[i];
+                
+                // Pular linhas vazias
+                if (!row || row.length === 0 || row.every(cell => !cell || cell.toString().trim() === '')) {
+                    result.skipped++;
+                    continue;
+                }
+                
+                // Verificar formato
+                let dateStr, eventName, responsible, location;
+                
+                if (Array.isArray(row)) {
+                    if (row.length < 2) {
+                        result.errors++;
+                        result.details.push(`Linha ${i + 2}: Muito poucas colunas`);
+                        continue;
+                    }
+                    
+                    dateStr = row[0] || '';
+                    eventName = row[1] || '';
+                    responsible = row[2] || '';
+                    location = row[3] || '';
+                } else {
+                    // Se for objeto (outro formato)
+                    const keys = Object.keys(row);
+                    dateStr = row[keys[0]] || '';
+                    eventName = row[keys[1]] || '';
+                    responsible = row[keys[2]] || '';
+                    location = row[keys[3]] || '';
+                }
+                
+                // Limpar dados
+                dateStr = dateStr.toString().trim();
+                eventName = eventName.toString().trim();
+                responsible = responsible.toString().trim();
+                location = location.toString().trim();
+                
+                // Validar dados mínimos
+                if (!dateStr || !eventName) {
+                    result.errors++;
+                    result.details.push(`Linha ${i + 2}: Data ou nome do evento vazio`);
+                    continue;
+                }
+                
+                console.log(`Processando linha ${i + 2}:`, { 
+                    dateStr, 
+                    eventName, 
+                    responsible, 
+                    location,
+                    tipoDataStr: typeof dateStr
+                });
+                
+                // Parsear data - USAR FUNÇÃO SIMPLIFICADA
+                let eventDate = parseDate(dateStr);
+                
+                // Se não conseguiu parsear, tentar interpretação direta
+                if (!eventDate || isNaN(eventDate.getTime())) {
+                    console.log(`Tentando interpretação direta para: ${dateStr}`);
+                    
+                    // Tentar extrair números da string
+                    const numbers = dateStr.match(/\d+/g);
+                    if (numbers && numbers.length >= 3) {
+                        let day, month, year;
+                        
+                        // Se o primeiro número for grande (provavelmente ano)
+                        if (numbers[0].length === 4) {
+                            // Formato YYYY-MM-DD
+                            year = parseInt(numbers[0]);
+                            month = parseInt(numbers[1]) - 1;
+                            day = parseInt(numbers[2]);
+                        } else if (parseInt(numbers[2]) > 31) {
+                            // Formato DD/MM/YYYY
+                            day = parseInt(numbers[0]);
+                            month = parseInt(numbers[1]) - 1;
+                            year = parseInt(numbers[2]);
+                        } else {
+                            // Tentar MM/DD/YYYY
+                            month = parseInt(numbers[0]) - 1;
+                            day = parseInt(numbers[1]);
+                            year = parseInt(numbers[2]);
+                        }
+                        
+                        eventDate = new Date(year, month, day);
+                        console.log(`Data interpretada: ${eventDate}`);
+                    }
+                }
+                
+                if (!eventDate || isNaN(eventDate.getTime())) {
+                    result.errors++;
+                    result.details.push(`Linha ${i + 2}: Data inválida "${dateStr}"`);
+                    continue;
+                }
+                
+                // Formatar data para YYYY-MM-DD
+                const year = eventDate.getFullYear();
+                const month = String(eventDate.getMonth() + 1).padStart(2, '0');
+                const day = String(eventDate.getDate()).padStart(2, '0');
+                const formattedDate = `${year}-${month}-${day}`;
+                
+                console.log(`Data formatada linha ${i + 2}:`, formattedDate);
+                
+                // Criar objeto do evento
+                const eventData = {
+                    date: formattedDate,
+                    event_name: eventName,
+                    responsible: responsible || 'Não especificado',
+                    location: location || 'Não especificado',
+                    completed: false,
+                    created_at: new Date().toISOString()
+                };
+                
+                try {
+                    // Salvar no Supabase se conectado
+                    if (isConnectedToSupabase && supabaseClient) {
+                        const { error } = await supabaseClient
+                            .from('events')
+                            .insert([eventData]);
+                        
+                        if (error) {
+                            console.error(`Erro no Supabase linha ${i + 2}:`, error);
+                            result.errors++;
+                            result.details.push(`Linha ${i + 2}: ${error.message}`);
+                        } else {
+                            result.success++;
+                            console.log(`Evento salvo no Supabase linha ${i + 2}:`, eventData);
+                        }
+                    } else {
+                        // Salvar localmente
+                        const newId = events.length > 0 ? Math.max(...events.map(e => e.id)) + 1 : 1;
+                        const localEvent = {
+                            id: newId,
+                            ...eventData,
+                            name: eventData.event_name
+                        };
+                        
+                        events.push(localEvent);
+                        
+                        localStorage.setItem('jovemJA_events', JSON.stringify(events));
+                        result.success++;
+                        
+                        console.log(`Evento salvo localmente linha ${i + 2}:`, localEvent);
+                    }
+                } catch (error) {
+                    console.error(`Erro ao processar linha ${i + 2}:`, error);
+                    result.errors++;
+                    result.details.push(`Linha ${i + 2}: ${error.message}`);
+                }
+            }
+            
+            console.log('Resultado final do processamento:', result);
+            return result;
+        }
+
+        // Processar arquivos
+        async function handleFiles(files) {
+            if (files.length === 0) return;
+            
+            const file = files[0];
+            
+            // Mostrar processamento
+            dropArea.innerHTML = `
+                <i class="fas fa-spinner fa-spin"></i>
+                <p>Processando: ${file.name}</p>
+                <p>Aguarde...</p>
+            `;
+            
+            try {
+                // Ler arquivo
+                const data = await readExcelFile(file);
+                
+                if (!data || data.length <= 1) {
+                    alert('Arquivo vazio ou apenas com cabeçalho. Adicione dados.');
+                    restoreUploadArea();
+                    return;
+                }
+                
+                // Processar dados
+                const result = await processAndSaveExcelData(data);
+                
+                // Mostrar resultado
+                dropArea.innerHTML = `
+                    <i class="fas fa-check-circle" style="color: #27ae60;"></i>
+                    <p>Processamento concluído!</p>
+                    <p>✅ ${result.success} eventos adicionados</p>
+                    ${result.errors > 0 ? `<p>❌ ${result.errors} erros</p>` : ''}
+                    ${result.skipped > 0 ? `<p>⚠️ ${result.skipped} linhas ignoradas</p>` : ''}
+                `;
+                
+                // Se houve erros, mostrar detalhes
+                if (result.errors > 0 && result.details.length > 0) {
+                    console.log('Detalhes dos erros:', result.details);
+                }
+                
+                // Atualizar interface IMEDIATAMENTE
+                if (isConnectedToSupabase) {
+                    await loadEventsFromSupabase();
+                }
+                renderEvents();
+                renderCalendarTable();
+                updateReport();
+                generateCalendar();
+                
+                restoreUploadArea();
+                
+                // Mensagem final
+                let msg = `Processamento completo!\n`;
+                msg += `✅ ${result.success} eventos adicionados\n`;
+                if (result.errors > 0) msg += `❌ ${result.errors} erros\n`;
+                if (result.skipped > 0) msg += `⚠️ ${result.skipped} linhas ignoradas\n`;
+                alert(msg);
+                
+                openCalendarModal();
+                
+            } catch (error) {
+                console.error('Erro no processamento:', error);
+                dropArea.innerHTML = `
+                    <i class="fas fa-times-circle" style="color: #e74c3c;"></i>
+                    <p>Erro no processamento</p>
+                    <p>${error.message}</p>
+                `;
+                
+                setTimeout(() => {
+                    restoreUploadArea();
+                    alert(`Erro: ${error.message}\n\nDica: Use o template para criar sua planilha.`);
+                }, 2000);
+            }
+        }
+
+        // Restaurar área de upload
+        function restoreUploadArea() {
+            dropArea.innerHTML = `
+                <i class="fas fa-file-excel"></i>
+                <p>Clique ou arraste o arquivo</p>
+                <p class="small-text">Formato: Data, Evento, Responsável, Local</p>
+            `;
+            setupUploadAreaEvents();
+        }
+
+        // Configurar eventos da área de upload
+        function setupUploadAreaEvents() {
+            dropArea.addEventListener('click', () => fileInput.click());
+            
+            ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+                dropArea.addEventListener(eventName, preventDefaults, false);
+            });
+            
+            ['dragenter', 'dragover'].forEach(eventName => {
+                dropArea.addEventListener(eventName, () => {
+                    dropArea.style.backgroundColor = '#e3f2fd';
+                    dropArea.style.borderColor = '#2980b9';
+                }, false);
+            });
+            
+            ['dragleave', 'drop'].forEach(eventName => {
+                dropArea.addEventListener(eventName, () => {
+                    dropArea.style.backgroundColor = '#f8fafc';
+                    dropArea.style.borderColor = '#3498db';
+                }, false);
+            });
+            
+            dropArea.addEventListener('drop', handleDrop, false);
+        }
+
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        function handleDrop(e) {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            handleFiles(files);
+        }
+
+        // Upload de arquivo
+        uploadBtn.addEventListener('click', () => fileInput.click());
+        
+        // Processar seleção de arquivo
+        fileInput.addEventListener('change', async function() {
+            await handleFiles(this.files);
+        });
+
+        // Botão para baixar template
+        downloadTemplateBtn.addEventListener('click', function() {
+            const templateData = [
+                ['Data', 'Evento', 'Responsável', 'Local'],
+                ['2026-01-22', 'Inicio de PG 2026', 'Ministério Jovem', 'Igreja local'],
+                ['22/01/2026', 'Inicio de PG 2026', 'Ministério Jovem', 'Igreja local'],
+                ['2026-01-30', 'Impacto Esperança', 'Ministério Jovem', 'Igreja local'],
+                ['30/01/2026', 'Impacto Esperança', 'Ministério Jovem', 'Igreja local']
+            ];
+            
+            const ws = XLSX.utils.aoa_to_sheet(templateData);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Eventos");
+            XLSX.writeFile(wb, "template-eventos-jovem-ja.xlsx");
+        });
+
+        // Botão de debug
+        debugBtn.addEventListener('click', function() {
+            const debugInfo = `
+                Bibliotecas carregadas:
+                - XLSX: ${typeof XLSX !== 'undefined' ? '✅' : '❌'}
+                - moment: ${typeof moment !== 'undefined' ? '✅' : '❌'}
+                - supabase: ${typeof supabase !== 'undefined' ? '✅' : '❌'}
+                
+                Conexão:
+                - Conectado ao Supabase: ${isConnectedToSupabase ? '✅' : '❌'}
+                - Cliente Supabase: ${supabaseClient ? '✅' : '❌'}
+                
+                Dados:
+                - Eventos na memória: ${events.length}
+                - localStorage: ${localStorage.getItem('jovemJA_events') ? '✅ Com dados' : '❌ Vazio'}
+                
+                Configuração:
+                - URL Supabase salva: ${localStorage.getItem('supabase_url') ? '✅' : '❌'}
+                - Chave Supabase salva: ${localStorage.getItem('supabase_key') ? '✅' : '❌'}
+                
+                Data atual: ${getToday()}
+                
+                Eventos atuais:
+                ${JSON.stringify(events, null, 2)}
+            `;
+            
+            console.log(debugInfo);
+            alert('Debug informações no console (F12)');
+        });
+
+        // Botão de debug de datas
+        debugDatesBtn.addEventListener('click', function() {
+            const today = new Date();
+            const todayISO = today.toISOString().split('T')[0];
+            const todayLocal = getToday();
+            
+            console.log('=== DEBUG DE DATAS ===');
+            console.log('new Date():', today);
+            console.log('toISOString():', today.toISOString());
+            console.log('toISOString().split()[0]:', todayISO);
+            console.log('getToday():', todayLocal);
+            console.log('formatDateForDisplay(todayLocal):', formatDateForDisplay(todayLocal));
+            console.log('isToday(todayLocal):', isToday(todayLocal));
+            console.log('======================');
+            
+            // Mostrar eventos atuais
+            console.log('Eventos atuais:', events);
+            
+            // Testar função parseDate com exemplos
+            const testDates = [
+                '2026-01-22',
+                '22/01/2026',
+                '01/22/2026',
+                '22-01-2026',
+                '44222', // Número do Excel
+                '30/01/2026'
+            ];
+            
+            testDates.forEach(dateStr => {
+                const parsed = parseDate(dateStr);
+                console.log(`Teste parseDate("${dateStr}"):`, parsed);
+            });
+            
+            alert(`Debug de datas:\n\nData do sistema: ${today}\nISO: ${todayISO}\ngetToday(): ${todayLocal}\nExibição: ${formatDateForDisplay(todayLocal)}\nÉ hoje? ${isToday(todayLocal) ? 'Sim' : 'Não'}\n\nVer console (F12) para mais detalhes.`);
+        });
+
+        // Renderizar tabela no modal
+        function renderCalendarTable() {
+            const sortedEvents = [...events].sort((a, b) => {
+                const dateA = new Date(formatDateForInput(a.date));
+                const dateB = new Date(formatDateForInput(b.date));
+                return dateA - dateB;
+            });
+            
+            calendarTableBody.innerHTML = '';
+            
+            if (sortedEvents.length === 0) {
+                noEventsModal.style.display = 'block';
+                return;
+            }
+            
+            noEventsModal.style.display = 'none';
+            
+            sortedEvents.forEach(event => {
+                const row = document.createElement('tr');
+                let rowClass = '';
+                
+                if (event.completed) {
+                    rowClass = 'completed';
+                } else if (isPastDate(event.date)) {
+                    rowClass = 'past-event';
+                } else if (isToday(event.date)) {
+                    rowClass = 'today-highlight';
+                }
+                
+                if (rowClass) {
+                    row.classList.add(rowClass);
+                }
+                
+                row.innerHTML = `
+                    <td>
+                        <input type="checkbox" class="status-check" ${event.completed ? 'checked' : ''} 
+                               onchange="toggleEventStatus(${event.id})">
+                    </td>
+                    <td>${formatDateForDisplay(event.date)} ${isToday(event.date) ? '(Hoje)' : ''}</td>
+                    <td>${event.name}</td>
+                    <td>${event.responsible}</td>
+                    <td>
+                        <button class="btn btn-small btn-danger" onclick="deleteEvent(${event.id})">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </td>
+                `;
+                
+                calendarTableBody.appendChild(row);
+            });
+        }
+
+        // Abrir modal do calendário
+        function openCalendarModal() {
+            renderCalendarTable();
+            calendarModal.style.display = 'flex';
+        }
+
+        // Fechar modal do calendário
+        function closeCalendarModal() {
+            calendarModal.style.display = 'none';
+        }
+
+        // Fechar modal de eventos do dia
+        function closeDayModal() {
+            dayEventsModal.style.display = 'none';
+        }
+
+        // Abrir modal de configuração
+        function openConfigModal() {
+            configModal.style.display = 'flex';
+        }
+
+        // Fechar modal de configuração
+        function closeConfigModal() {
+            configModal.style.display = 'none';
+        }
+
+        // Abrir sidebar do relatório
+        function openReportSidebar() {
+            reportSidebar.classList.add('active');
+            overlay.classList.add('active');
+        }
+
+        // Fechar sidebar do relatório
+        function closeReportSidebar() {
+            reportSidebar.classList.remove('active');
+            overlay.classList.remove('active');
+        }
+
+        // Exportar relatório
+        document.getElementById('exportReportBtn').addEventListener('click', function() {
+            const stats = calculateStats();
+            const completedEvents = events.filter(event => event.completed);
+            
+            let reportText = `RELATÓRIO DE EVENTOS - GRUPO JOVEM JA\n`;
+            reportText += `Data: ${new Date().toLocaleDateString('pt-BR')}\n`;
+            reportText += `\nESTATÍSTICAS:\n`;
+            reportText += `Total de Eventos: ${stats.totalEvents}\n`;
+            reportText += `Eventos Concluídos: ${stats.completedEvents}\n`;
+            reportText += `Eventos Pendentes: ${stats.pendingEvents}\n`;
+            reportText += `Taxa de Conclusão: ${stats.completionRate}%\n`;
+            reportText += `\nEVENTOS CONCLUÍDOS:\n`;
+            
+            if (completedEvents.length > 0) {
+                completedEvents.forEach((event, index) => {
+                    reportText += `${index + 1}. ${event.name} (${formatDateForDisplay(event.date)}) - ${event.responsible} - ${event.location}\n`;
+                });
+            } else {
+                reportText += `Nenhum evento concluído.\n`;
+            }
+            
+            const blob = new Blob([reportText], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `relatorio-jovem-ja-${new Date().toISOString().split('T')[0]}.txt`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            alert('Relatório exportado com sucesso!');
+        });
+
+        // Filtrar eventos
+        showAllBtn.addEventListener('click', function() {
+            currentFilter = 'all';
+            renderEvents();
+            showAllBtn.style.backgroundColor = '#138496';
+            showTodayBtn.style.backgroundColor = '';
+        });
+
+        showTodayBtn.addEventListener('click', function() {
+            currentFilter = 'today';
+            renderEvents();
+            showTodayBtn.style.backgroundColor = '#138496';
+            showAllBtn.style.backgroundColor = '';
+        });
+
+        // Event Listeners para o calendário
+        prevMonthBtn.addEventListener('click', goToPreviousMonth);
+        nextMonthBtn.addEventListener('click', goToNextMonth);
+        todayMonthBtn.addEventListener('click', goToTodayMonth);
+        viewDayEventsBtn.addEventListener('click', showDayEvents);
+        closeDayModalBtn.addEventListener('click', closeDayModal);
+
+        // Event Listeners principais
+        viewCalendarBtn.addEventListener('click', openCalendarModal);
+        closeModalBtn.addEventListener('click', closeCalendarModal);
+        reportBtn.addEventListener('click', openReportSidebar);
+        closeReportBtn.addEventListener('click', closeReportSidebar);
+        overlay.addEventListener('click', closeReportSidebar);
+        configDbBtn.addEventListener('click', openConfigModal);
+        closeConfigModalBtn.addEventListener('click', closeConfigModal);
+        
+        // Event Listeners para menu móvel
+        mobileReportBtn.addEventListener('click', openReportSidebar);
+        mobileConfigBtn.addEventListener('click', openConfigModal);
+        
+        window.addEventListener('click', (e) => {
+            if (e.target === calendarModal) closeCalendarModal();
+            if (e.target === configModal) closeConfigModal();
+            if (e.target === dayEventsModal) closeDayModal();
+        });
+
+        // Carregar credenciais salvas
+        function loadSavedCredentials() {
+            const savedUrl = localStorage.getItem('supabase_url');
+            const savedKey = localStorage.getItem('supabase_key');
+            
+            if (savedUrl && savedKey) {
+                supabaseUrlInput.value = savedUrl;
+                supabaseKeyInput.value = savedKey;
+                
+                setTimeout(() => {
+                    connectToSupabase();
+                }, 1000);
+            }
+        }
+
+        // Inicializar a página
+        function init() {
+            console.log('Inicializando sistema...');
+            
+            loadSavedCredentials();
+            loadEvents();
+            
+            // Inicializar data mínima como hoje
+            const todayInput = document.getElementById('eventDate');
+            const today = getToday();
+            todayInput.min = today;
+            todayInput.value = today;
+            
+            console.log('Data inicial do input:', today);
+            
+            // Configurar botões de filtro
+            showAllBtn.style.backgroundColor = '#138496';
+            
+            // Configurar área de upload
+            setupUploadAreaEvents();
+            
+            // Gerar calendário inicial
+            generateCalendar();
+            
+            console.log('Sistema inicializado.');
+        }
+
+        // Inicializar quando a página carregar
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
